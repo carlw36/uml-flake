@@ -6,8 +6,8 @@ C++ project. Nix handles all dependencies; nothing else to install.
 ## Get started
 
 ```bash
-# install (once)
-nix profile install 'git+https://github.com/carlw36/uml-flake#uml'
+# install (once; pins the current commit — it does NOT auto-update)
+nix profile add 'git+https://github.com/carlw36/uml-flake#uml'
 
 # generate a diagram into the current directory
 uml /path/to/project
@@ -15,8 +15,14 @@ uml /path/to/project
 # generate into a chosen output directory
 uml /path/to/project /path/to/output
 
-# run without installing
+# run without installing (always uses the current commit)
 nix run 'git+https://github.com/carlw36/uml-flake#uml' -- /path/to/project
+
+# bring an installed copy up to date (it otherwise stays on its install commit)
+nix profile upgrade uml
+
+# show the commit the installed copy is locked to
+nix profile list
 
 # uninstall
 nix profile remove uml

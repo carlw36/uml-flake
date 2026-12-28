@@ -42,9 +42,14 @@
           # C++ headers -> PlantUML (.puml)
           hpp2plantuml = py.buildPythonApplication {
             pname = "hpp2plantuml";
-            version = "0.8.6";
+            version = "0.8.6+typedef";
             pyproject = true;
             build-system = [ py.setuptools ];
+
+            # Resolve member types spelled through a typedef (e.g.
+            # typedef std::shared_ptr<Sprite> SpritePtr) so aggregation
+            # relationships to the aliased class are generated
+            patches = [ ./patches/hpp2plantuml-typedefs.patch ];
 
             src = pkgs.fetchFromGitHub {
               owner = "thibaultmarin";
@@ -77,7 +82,7 @@
           # uml <project-dir> [output-dir]: .puml + .png of the class diagram
           uml = pkgs.writeShellApplication {
             name = "uml";
-            runtimeInputs = [ pkgs.plantuml pkgs.graphviz (pkgs.python3.withPackages (p: [ hpp2plantuml ])) ];
+            runtimeInputs = [ pkgs.plantuml pkgs.graphviz hpp2plantuml ];
             text = ''
               if [ $# -lt 1 ] || [ $# -gt 2 ]; then
                 echo "usage: uml <project-dir> [output-dir]" >&2
@@ -138,6 +143,7 @@
         {
           default = uml;
           uml = uml;
+          hpp2plantuml = hpp2plantuml;
         });
 
       apps = forAllSystems (system: {

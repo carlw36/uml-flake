@@ -51,23 +51,28 @@ Graphviz is used for the diagram layout. When `dot` is not on the PATH, the
 package falls back to PlantUML's built-in Smetana engine and additionally
 writes `<project>.uml.smetana.puml` carrying the required pragma.
 
-## Known limitation: unresolved typedefs
+## Typedef resolution (patched)
 
-hpp2plantuml resolves relationships only by type name spelled in the header.
-A class held through a typedef is not linked, e.g.
+Upstream hpp2plantuml resolves relationships only by the type name spelled in
+the header, so a class held through a typedef is never linked:
 
 ```cpp
 typedef std::shared_ptr<Sprite> SpritePtr;
-std::vector<SpritePtr> sprites;   // no Engine -> Sprite line is generated
+std::vector<SpritePtr> sprites;   // upstream generates no Engine -> Sprite line
 ```
 
-Fix it once in the generated `.puml` by adding the relation by hand:
+This flake patches hpp2plantuml (see `patches/hpp2plantuml-typedefs.patch`)
+to collect `typedef` declarations while parsing and, when a member type
+matches no class, retry it with each alias replaced by its underlying type.
+Pointer aliases (`shared_ptr`, `unique_ptr`, `weak_ptr`, raw pointers) yield
+an aggregation, matching the behaviour for spelled-out types. For the
+example above the generator now emits:
 
 ```
-Engine o-- Sprite : sprites, added, removed
+demo.Engine "3" o-- demo.Sprite
 ```
 
-and re-render with `plantuml -tpng <file>.puml`.
+with the count reflecting the three members of that type.
 
 ## Reproducibility
 

@@ -1,0 +1,76 @@
+diff -ruN a/src/hpp2plantuml/hpp2plantuml.py b/src/hpp2plantuml/hpp2plantuml.py
+--- a/src/hpp2plantuml/hpp2plantuml.py	2024-12-02 00:27:50.000000000 +0100
++++ b/src/hpp2plantuml/hpp2plantuml.py	2026-12-28 17:25:21.402029488 +0100
+@@ -869,6 +869,9 @@
+         self._aggregation_list = []
+         self._dependency_list = []
+         self._nesting_list = []
++        # Map of typedef alias to underlying type, e.g.
++        # {'SpritePtr': 'std::shared_ptr<Sprite>'}
++        self._typedef_map = {}
+ 
+     def _sort_list(input_list):
+         """Sort list using `ClassRelationship` comparison
+@@ -1041,6 +1044,14 @@
+         # Parse header file
+         parsed_header = CppHeaderParser.CppHeader(header_file,
+                                                   argType=arg_type)
++        # Extract typedefs (alias -> underlying type) so that member types
++        # spelled with an alias still yield relationships to the aliased class
++        for alias, underlying in getattr(parsed_header, 'typedefs',
++                                         {}).items():
++            alias_base = alias.split('::')[-1]
++            underlying = re.sub(r'\s+', ' ', underlying)
++            if alias_base and underlying:
++                self._typedef_map[alias_base] = underlying
+         for container_type, (container_iterator,
+                              container_handler) in CONTAINER_TYPE_MAP.items():
+             objects = parsed_header.__getattribute__(container_type)
+@@ -1194,15 +1205,41 @@
+                 cl_plist = [s for s in obj.name.split('::') if s != '']
+                 obj_ns_list_base = ns_list + cl_plist[:-1]
+                 for var_in in obj.build_variable_type_list():
+-                    var_obj = self.find_parent(
+-                        var_in, obj_ns_list_base,
+-                        f_cmp=lambda x, y: re.search(r'\b' + y + r'\b', x))
++                    # Expand typedef aliases: each alias found in the member
++                    # type is replaced by its underlying type, and every
++                    # resulting variant is tried against the known classes
++                    candidates = [var_in]
++                    for alias, underlying in self._typedef_map.items():
++                        if re.search(r'\b' + alias + r'\b', candidates[-1]):
++                            candidates.append(
++                                candidates[-1].replace(alias, underlying))
++                    var_obj = None
++                    for cand in candidates:
++                        var_obj = self.find_parent(
++                            cand, obj_ns_list_base,
++                            f_cmp=lambda x, y: re.search(r'\b' + y + r'\b',
++                                                         x))
++                        if var_obj:
++                            break
+                     if var_obj:
+                         p_ns_list = [s for s in var_obj._namespace.split('::')
+                                      if s != '']
+                         p_cl_plist = [s for s in var_obj.name.split('::')
+                                       if s != '']
+-                        if is_ptr(var_obj.name, var_in):
++                        # A pointer alias (e.g. a shared_ptr typedef) yields
++                        # an aggregation, like a raw pointer would
++                        ptr_like = any(is_ptr(var_obj.name, cand)
++                                       for cand in candidates)
++                        if not ptr_like:
++                            for alias in filter(
++                                    lambda a: re.search(r'\b' + a + r'\b',
++                                                        var_in),
++                                    self._typedef_map):
++                                if is_ptr(var_obj.name,
++                                          self._typedef_map[alias]):
++                                    ptr_like = True
++                                    break
++                        if ptr_like:
+                             rel_type = 'aggregation'
+                         else:
+                             rel_type = 'composition'
+Binary files a/src/hpp2plantuml/__pycache__/hpp2plantuml.cpython-313.pyc and b/src/hpp2plantuml/__pycache__/hpp2plantuml.cpython-313.pyc differ
+Binary files a/src/hpp2plantuml/__pycache__/__init__.cpython-313.pyc and b/src/hpp2plantuml/__pycache__/__init__.cpython-313.pyc differ

@@ -10,20 +10,31 @@ prerequisite; nothing is installed globally.
 
 ## Usage
 
+This repository is private, so Nix must fetch it through git rather than the
+plain `github:` tarball form. The `git+https://` URL below uses whatever
+credentials your git already has (for example the `gh auth git-credential`
+helper installed by the GitHub CLI, or a credential store).
+
 ```bash
 # diagram into the current directory
-nix run github.com/carlw36/uml-flake#uml -- /path/to/project
+nix run 'git+https://github.com/carlw36/uml-flake#uml' -- /path/to/project
 
 # optional second argument sets the output directory
-nix run github.com/carlw36/uml-flake#uml -- /path/to/project /path/to/output
+nix run 'git+https://github.com/carlw36/uml-flake#uml' -- /path/to/project /path/to/output
 ```
 
 Outputs are `<project>.uml.puml` (PlantUML source) and `<project>.uml.png`.
 
+With an SSH key registered on GitHub, the SSH form works too:
+
+```bash
+nix run 'git+ssh://git@github.com/carlw36/uml-flake#uml' -- /path/to/project
+```
+
 To get a short `uml <directory>` command instead:
 
 ```bash
-nix profile install github.com/carlw36/uml-flake#uml
+nix profile install 'git+https://github.com/carlw36/uml-flake#uml'
 uml /path/to/project
 ```
 

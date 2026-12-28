@@ -115,16 +115,23 @@
                   -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.hh' \) -print | sort)
               fi
 
-              if [ "''${#hdrs[@]}" -eq 0 ]; then
-                echo "error: no C++ headers found in $proj" >&2
+              # Class definitions often live in .cpp files as well
+              mapfile -t srcs < <(find "$proj" \
+                \( -type d \( -name build -o -name .git -o -name _build -o -name node_modules \) -prune \) -o \
+                -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \) -print | sort)
+
+              files=("''${hdrs[@]}" "''${srcs[@]}")
+
+              if [ "''${#files[@]}" -eq 0 ]; then
+                echo "error: no C++ sources found in $proj" >&2
                 exit 1
               fi
 
-              echo "headers:"
-              printf '  %s\n' "''${hdrs[@]}"
+              echo "inputs:"
+              printf '  %s\n' "''${files[@]}"
 
               args=()
-              for h in "''${hdrs[@]}"; do args+=( -i "$h" ); done
+              for h in "''${files[@]}"; do args+=( -i "$h" ); done
 
               mkdir -p "$outdir"
               hpp2plantuml "''${args[@]}" -d -o "$puml"

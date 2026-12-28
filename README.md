@@ -40,10 +40,14 @@ uml /path/to/project
 
 ## How the directory is scanned
 
-1. If the project has an `include/` directory, only the `*.h`, `*.hpp`, `*.hh`
-   files inside it are parsed.
-2. Otherwise the whole tree is scanned, pruning directories named `build`,
-   `_build`, `.git`, and `node_modules`.
+1. Headers: if the project has an `include/` directory, only the `*.h`,
+   `*.hpp`, `*.hh` files inside it are parsed. Otherwise the whole tree is
+   scanned, pruning directories named `build`, `_build`, `.git`, and
+   `node_modules`.
+2. Sources: all `*.cpp`, `*.cc`, `*.cxx` files in the tree (same pruning)
+   are parsed too, because class definitions frequently live inside source
+   files. Free functions such as `main()` carry no class and are therefore
+   not part of a UML class diagram.
 
 ## Layout engines
 
@@ -62,17 +66,24 @@ std::vector<SpritePtr> sprites;   // upstream generates no Engine -> Sprite line
 ```
 
 This flake patches hpp2plantuml (see `patches/hpp2plantuml-typedefs.patch`)
-to collect `typedef` declarations while parsing and, when a member type
-matches no class, retry it with each alias replaced by its underlying type.
-Pointer aliases (`shared_ptr`, `unique_ptr`, `weak_ptr`, raw pointers) yield
-an aggregation, matching the behaviour for spelled-out types. For the
-example above the generator now emits:
+with two fixes:
 
-```
-demo.Engine "3" o-- demo.Sprite
-```
+1. Typedef aliases: collect `typedef` declarations while parsing and, when a
+   member type matches no class, retry it with each alias replaced by its
+   underlying type. Pointer aliases (`shared_ptr`, `unique_ptr`, `weak_ptr`,
+   raw pointers) yield an aggregation, matching the behaviour for spelled-out
+   types. For the example above the generator now emits:
 
-with the count reflecting the three members of that type.
+   ```
+   demo.Engine "3" o-- demo.Sprite
+   ```
+
+   with the count reflecting the three members of that type.
+
+2. Cross-namespace lookup: a class defined outside a namespace that inherits
+   from a class inside one (e.g. `class PacMan : public Sprite` in
+   `main.cpp` against `demo::Sprite`) previously lost the edge. `find_parent`
+   now falls back to a unique base-name match across all namespaces.
 
 ## Reproducibility
 

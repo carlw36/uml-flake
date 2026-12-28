@@ -1,6 +1,6 @@
 diff -ruN a/src/hpp2plantuml/hpp2plantuml.py b/src/hpp2plantuml/hpp2plantuml.py
 --- a/src/hpp2plantuml/hpp2plantuml.py	2024-12-02 00:27:50.000000000 +0100
-+++ b/src/hpp2plantuml/hpp2plantuml.py	2026-12-28 17:25:21.402029488 +0100
++++ b/src/hpp2plantuml/hpp2plantuml.py	2026-12-28 17:57:35.292126902 +0100
 @@ -869,6 +869,9 @@
          self._aggregation_list = []
          self._dependency_list = []
@@ -26,7 +26,32 @@ diff -ruN a/src/hpp2plantuml/hpp2plantuml.py b/src/hpp2plantuml/hpp2plantuml.py
          for container_type, (container_iterator,
                               container_handler) in CONTAINER_TYPE_MAP.items():
              objects = parsed_header.__getattribute__(container_type)
-@@ -1194,15 +1205,41 @@
+@@ -1111,6 +1122,7 @@
+         Class or None
+             Matching :class:`Class` object if found
+         """
++        exact_cmp = f_cmp is None
+         if f_cmp is None:
+             f_cmp = lambda x, y: x == y
+         class_list_obj, class_list, class_list_ns = self._get_class_list()
+@@ -1137,6 +1149,16 @@
+                                                   parent).span()[0])
+                 return obj_match_list[0][0]['obj']
+             pi += 1
++        # Last resort: match by class base name across all namespaces when
++        # the name is unambiguous, e.g. a class defined at global scope
++        # (main.cpp) inheriting from a class inside a namespace
++        if exact_cmp:
++            base = parent.replace('<', ' ').replace('>', ' ').split('::')[-1].strip()
++            matches = [c for c, c_n, c_ns in zip(class_list_obj, class_list,
++                                                 class_list_ns)
++                       if c_ns.split('::')[-1] == base or c_n == base]
++            if len(matches) == 1:
++                return matches[0]['obj']
+         return None
+ 
+     def build_inheritance_list(self):
+@@ -1194,15 +1216,41 @@
                  cl_plist = [s for s in obj.name.split('::') if s != '']
                  obj_ns_list_base = ns_list + cl_plist[:-1]
                  for var_in in obj.build_variable_type_list():

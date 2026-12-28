@@ -28,6 +28,12 @@
               hash = "sha256-bCJ2bHhlbfaiw2Cq8fX/qUQqvnico4AhLSWK3Pt27+4=";
             };
 
+            # setup.py derives the version from git or an existing
+            # version.py; the GitHub tarball has neither
+            postPatch = ''
+              echo "__version__ = '5.1.2'" > CppHeaderParser/version.py
+            '';
+
             dependencies = [ py.ply ];
             doCheck = false;
             pythonImportsCheck = [ "CppHeaderParser" ];
@@ -42,7 +48,7 @@
           # C++ headers -> PlantUML (.puml)
           hpp2plantuml = py.buildPythonApplication {
             pname = "hpp2plantuml";
-            version = "0.8.6+typedef";
+            version = "0.8.6";
             pyproject = true;
             build-system = [ py.setuptools ];
 

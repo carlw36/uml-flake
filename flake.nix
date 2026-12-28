@@ -183,8 +183,11 @@ LEGEND
           hpp2plantuml = hpp2plantuml;
         });
 
-      apps = forAllSystems (system: {
-        default = self.packages.${system}.uml;
+      apps = nixpkgs.lib.genAttrs systems (system: {
+        default = {
+          type = "app";
+          program = "${self.packages.${system}.uml}/bin/uml";
+        };
       });
     };
 }

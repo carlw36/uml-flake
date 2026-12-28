@@ -136,6 +136,30 @@
               mkdir -p "$outdir"
               hpp2plantuml "''${args[@]}" -d -o "$puml"
 
+              # Append a legend so the glyphs can be interpreted without
+              # prior PlantUML knowledge; splice it in before @enduml
+              leg=$(mktemp)
+              cat > "$leg" <<'LEGEND'
+legend right
+|= Marker |= Meaning |
+| <color:green>●</color> | public |
+| <color:red>▢</color> | private |
+| <color:orange>◆</color> | protected |
+| **C** | concrete class |
+| **A** | abstract class (has pure virtual methods) |
+| /italic/ | pure virtual method |
+| {query} | const member function |
+| ◇── | aggregation (left class holds right class via members; number = how many) |
+| ──▷ | inheritance (hollow triangle points at the base class) |
+| box | C++ namespace; classes drawn outside it are in the global namespace |
+end legend
+LEGEND
+              head -n -1 "$puml" > "$puml.new"
+              cat "$leg" >> "$puml.new"
+              echo "@enduml" >> "$puml.new"
+              rm -f "$leg"
+              mv "$puml.new" "$puml"
+
               # Graphviz gives the better layout; fall back to PlantUML's
               # built-in Smetana engine when dot is not on the PATH
               if command -v dot >/dev/null 2>&1; then

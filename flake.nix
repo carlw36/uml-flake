@@ -111,13 +111,13 @@
                   \( -name '*.h' -o -name '*.hpp' -o -name '*.hh' \) | sort)
               else
                 mapfile -t hdrs < <(find "$proj" \
-                  \( -type d \( -name build -o -name .git -o -name _build -o -name node_modules \) -prune \) -o \
+                  \( -type d \( -name build -o -name .git -o -name _build -o -name node_modules -o -name _exempelfiler -o -name examples -o -name third_party -o -name vendor \) -prune \) -o \
                   -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.hh' \) -print | sort)
               fi
 
               # Class definitions often live in .cpp files as well
               mapfile -t srcs < <(find "$proj" \
-                \( -type d \( -name build -o -name .git -o -name _build -o -name node_modules \) -prune \) -o \
+                \( -type d \( -name build -o -name .git -o -name _build -o -name node_modules -o -name _exempelfiler -o -name examples -o -name third_party -o -name vendor \) -prune \) -o \
                 -type f \( -name '*.cpp' -o -name '*.cc' -o -name '*.cxx' \) -print | sort)
 
               files=("''${hdrs[@]}" "''${srcs[@]}")
